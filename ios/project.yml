@@ -1,0 +1,61 @@
+name: Storm
+options:
+  bundleIdPrefix: com.storm
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "3.15.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Storm:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Assets.xcassets
+      - path: Games
+        type: folder
+      - path: Maps
+        type: folder
+      - path: Meet
+        type: folder
+      - path: Reader
+        type: folder
+      - path: Music
+        type: folder
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Storm
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
+        NSLocationWhenInUseUsageDescription: Storm uses your location to show you on the map and give turn-by-turn directions.
+        NSAppleMusicUsageDescription: Storm finds the songs on your iPhone so you can play them in Music.
+        NSCameraUsageDescription: Storm uses the camera for video calls such as Google Meet.
+        NSMicrophoneUsageDescription: Storm uses the microphone for calls such as Google Meet, and to record them on your device.
+        UIBackgroundModes:
+          - audio
+          - location
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.storm.browser.ios
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_PREVIEWS: "NO"
