@@ -3462,7 +3462,48 @@ public class MainActivity extends Activity {
         });
     }
 
+    static java.util.Set<String> signerPrints(android.content.pm.PackageInfo p) {
+        java.util.Set<String> out = new HashSet<>();
+        try {
+            android.content.pm.Signature[] sigs;
+            if (Build.VERSION.SDK_INT >= 28 && p.signingInfo != null) sigs = p.signingInfo.hasMultipleSigners() ? p.signingInfo.getApkContentsSigners() : p.signingInfo.getSigningCertificateHistory();
+            else sigs = p.signatures;
+            if (sigs != null) for (android.content.pm.Signature s : sigs) out.add(android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-256").digest(s.toByteArray()), 0));
+        } catch (Exception e) { }
+        return out;
+    }
+
+    /** Android only updates an app in place if the new file is newer and signed with the same key. Say so plainly if not. */
+    boolean updateLooksInstallable(final File f) {
+        try {
+            PackageManager pm = getPackageManager();
+            int fl = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+            android.content.pm.PackageInfo cur = pm.getPackageInfo(getPackageName(), fl), nw = pm.getPackageArchiveInfo(f.getPath(), fl);
+            if (nw == null) return true;
+            long cv = Build.VERSION.SDK_INT >= 28 ? cur.getLongVersionCode() : cur.versionCode, nv = Build.VERSION.SDK_INT >= 28 ? nw.getLongVersionCode() : nw.versionCode;
+            if (nv <= cv) {
+                dlg().setTitle("This update can't install over the current app")
+                    .setMessage("The downloaded file has internal version " + nv + ", which is not higher than the version you have installed (" + cv + "), so Android refuses to update in place.\n\nThis only happens with builds made before the numbering fix. Download the newest release and try again.")
+                    .setPositiveButton("OK", null).show();
+                return false;
+            }
+            java.util.Set<String> a = signerPrints(cur), b = signerPrints(nw);
+            if (!a.isEmpty() && !b.isEmpty() && java.util.Collections.disjoint(a, b)) {
+                dlg().setTitle("Different signing key")
+                    .setMessage("This update was built with a different signing key than the app on your phone, so Android will not update it in place. The only way is to uninstall Storm once and install this version (bookmarks and notes stored in the app would be lost).")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Install anyway", (d, w) -> launchInstaller(f)).show();
+                return false;
+            }
+        } catch (Exception e) { }
+        return true;
+    }
+
     void installApk(File f) {
+        if (updateLooksInstallable(f)) launchInstaller(f);
+    }
+
+    void launchInstaller(File f) {
         try {
             Uri u = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
             Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(u, "application/vnd.android.package-archive");

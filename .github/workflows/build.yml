@@ -16,8 +16,21 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: Work out the app's internal version number
+        id: ver
+        run: |
+          # Android only updates an app in place when this number goes up. It comes from the release
+          # tag (v3.31 -> 3031000), so it keeps rising even if the repository or account changes.
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            V="${GITHUB_REF_NAME#v}"; IFS=. read -r MA MI PA <<< "$V"
+            MA=${MA//[^0-9]/}; MI=${MI//[^0-9]/}; PA=${PA//[^0-9]/}
+            VC=$(( 10#${MA:-0} * 1000000 + 10#${MI:-0} * 1000 + 10#${PA:-0} ))
+          else
+            VC=$(( 2000000 + GITHUB_RUN_NUMBER ))
+          fi
+          echo "vc=$VC" >> "$GITHUB_OUTPUT"
       - name: Build APK
-        run: gradle assembleRelease --no-daemon -Pvc=${{ github.run_number }} -Pvn=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }} -Prepo=${{ github.repository }}
+        run: gradle assembleRelease --no-daemon -Pvc=${{ steps.ver.outputs.vc }} -Pvn=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }} -Prepo=${{ github.repository }}
       - run: cp app/build/outputs/apk/release/app-release.apk Storm.apk
       - uses: actions/upload-artifact@v4
         with: { name: Storm-apk, path: Storm.apk }
